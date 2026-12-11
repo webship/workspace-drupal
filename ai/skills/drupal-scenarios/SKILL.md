@@ -168,9 +168,11 @@ Then I should see a status message
 
 ### Content
 
-A site built with Drupal 11.4 or later has **no content type**: the Standard profile installs
-none. Add the ones the scenarios need through the Drush tool, from core's own recipes, before
-writing a content scenario:
+From Drupal 11.4 the Standard profile installs **no content type**; core carries Basic page and
+Article as recipes. `cmd-drupal-project.sh <site> --install` applies them after a Standard install
+that has none (`page_content_type`, `article_content_type`, `article_tags`, `article_comment`), and
+gives the content editor role what it had on both. On a site built another way, add the ones the
+scenarios need through the Drush tool, from core's own recipes, before writing a content scenario:
 
 ```bash
 cd ~/workspace/<folder>
