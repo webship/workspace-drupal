@@ -217,6 +217,47 @@ function drupal_user_exists() {
   ddev drush user:information "$1" > /dev/null 2>&1 ;
 }
 
+# How many content types the site has, or nothing when Drush cannot say.
+function drupal_content_type_count() {
+  ddev drush php:eval 'print count(\Drupal::entityTypeManager()->getStorage("node_type")->loadMultiple());' 2>/dev/null | tr -dc '0-9' ;
+}
+
+# From Drupal 11.4 the Standard profile ships no content type: Basic page and Article are core recipes
+# (core/recipes/page_content_type, article_content_type, with article_tags and article_comment giving the
+# Article the tags and comments it had before). After a Standard install with no content type, apply them,
+# and give the content editor role what it had on the Article and the Basic page. A site that already has
+# a content type (11.3 and older, or another profile) is left as it is.
+function drupal_standard_content_types() {
+  local docroot="$1" count recipe applied=() perm ;
+  [ "${profile}" == 'standard' ] || return 0 ;
+  count="$(drupal_content_type_count)" ;
+  [ "${count}" == '0' ] || return 0 ;
+  if [ ! -d "${docroot}/core/recipes/page_content_type" ] || [ ! -d "${docroot}/core/recipes/article_content_type" ] ; then
+    echo "The site has no content type, and this core carries no page_content_type and article_content_type recipes to add them." ;
+    return 0 ;
+  fi
+  echo "The Standard profile of this core ships no content type: applying the core recipes for Basic page and Article." ;
+  for recipe in page_content_type article_content_type article_tags article_comment ; do
+    [ -d "${docroot}/core/recipes/${recipe}" ] || continue ;
+    if ddev exec -d "/var/www/html/${docroot}" php core/scripts/drupal recipe "core/recipes/${recipe}" > /dev/null ; then
+      applied+=("${recipe}") ;
+    else
+      echo "  the ${recipe} recipe could not be applied." ;
+    fi
+  done
+  echo "  applied: ${applied[*]:-none}" ;
+  if drupal_role_exists content_editor ; then
+    for perm in 'create article content' 'edit own article content' 'delete own article content' 'view article revisions' 'revert article revisions' 'delete article revisions' \
+                'create page content' 'edit own page content' 'delete own page content' 'view page revisions' 'revert page revisions' 'delete page revisions' ; do
+      ddev drush role:perm:add content_editor "${perm}" > /dev/null 2>&1 || echo "  the content editor role could not be given: ${perm}" ;
+    done
+    echo "  the content editor role may create, edit and delete its own Articles and Basic pages." ;
+  fi
+  count="$(drupal_content_type_count)" ;
+  [ "${count:-0}" -gt 0 ] || { echo "The site still has no content type." ; return 1 ; } ;
+  return 0 ;
+}
+
 # Build a Drupal core site from nothing: the container, the code, and with --install the site itself.
 function drupal_build() {
   trim_project_name ;
@@ -286,6 +327,8 @@ function drupal_build() {
       echo "${doc_name} ${PROJECT_NAME} was installed, but the site does not bootstrap. Run: ddev drush status ; ddev logs." ;
       exit 1 ;
     fi
+
+    drupal_standard_content_types web || echo "Basic page and Article are missing: apply core/recipes/page_content_type and article_content_type by hand." ;
 
     if [ ! "${ENABLE[0]:-_none_}" == '_none_' ] ; then
       ddev drush pm:install ${ENABLE[*]} --yes || echo "Some of these could not be installed: ${ENABLE[*]}" ;

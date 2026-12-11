@@ -187,6 +187,12 @@ another one there, so use the commands. The content editor
 role comes with the Standard profile: on a Minimal site `editor` is added without a role, and the
 tool says so.
 
+From Drupal 11.4 the Standard profile ships no content type: core carries Basic page and Article as
+recipes. After a Standard install with none, the builder applies `core/recipes/page_content_type`,
+`article_content_type`, `article_tags` and `article_comment` (the Article with its image, tags and
+comments, as before 11.4), and gives the content editor role create, edit own, delete own and the
+revisions on both. A site that has a content type already is left as it is.
+
 ### Test a site
 
 ```bash

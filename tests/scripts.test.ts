@@ -48,6 +48,7 @@ const DDEV = `ddev() {
   [ "$1 $2 $3" == "drush status --field=bootstrap" ] && { echo Successful ; return 0 ; } ;
   [ "$1 $2" == "drush user:information" ] && return 1 ;
   [ "$1 $2" == "drush config:get" ] && { [ "$3" == "user.role.\${NO_ROLE:-}" ] && return 1 ; return 0 ; } ;
+  [ "$1 $2" == "drush php:eval" ] && { if grep -q "core/recipes/page_content_type" "\${DDEV_LOG:-/dev/null}" 2>/dev/null ; then echo 2 ; else echo "\${NODE_TYPES:-}" ; fi ; return 0 ; } ;
   return 0 ;
 }`;
 
@@ -231,4 +232,35 @@ test('the first feature names no platform in a step, and no password', () => {
   for (const s of steps) assert.doesNotMatch(s, /drupal/i, s);
   assert.doesNotMatch(feature, /password "/);
   assert.doesNotMatch(feature, /user:create|I register|testing users/i, 'a suite never creates an account');
+});
+
+// #27: Drupal 11.4's Standard profile ships no content type; core carries Basic page and Article as recipes.
+function recipesTree(withRecipes: boolean) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'drupal-plugin-'));
+  if (withRecipes) for (const r of ['page_content_type', 'article_content_type', 'article_tags', 'article_comment']) fs.mkdirSync(path.join(root, 'web', 'core', 'recipes', r), { recursive: true });
+  return { root, log: path.join(root, 'ddev.log') };
+}
+
+test('a Standard install with no content type gets the Basic page and Article recipes, and the content editor its permissions', () => {
+  const { root, log } = recipesTree(true);
+  const r = spawnSync('bash', ['-c', `${DDEV}\nsource ${FUNCTIONS}\ncd ${root} && profile=standard && drupal_standard_content_types web`], { encoding: 'utf8', env: { ...process.env, DDEV_LOG: log, NODE_TYPES: '0' } });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  const calls = fs.readFileSync(log, 'utf8');
+  for (const recipe of ['page_content_type', 'article_content_type', 'article_tags', 'article_comment']) {
+    assert.match(calls, new RegExp(`ddev exec -d /var/www/html/web php core/scripts/drupal recipe core/recipes/${recipe}\\n`));
+  }
+  assert.match(calls, /ddev drush role:perm:add content_editor create article content/);
+  assert.match(calls, /ddev drush role:perm:add content_editor edit own page content/);
+  assert.match(r.stdout, /applied: page_content_type article_content_type article_tags article_comment/);
+});
+
+test('a site that has content types, another profile, or a core without the recipes is left as it is', () => {
+  for (const [profile, types, withRecipes] of [['standard', '2', true], ['minimal', '0', true], ['standard', '0', false]] as const) {
+    const { root, log } = recipesTree(withRecipes);
+    const r = spawnSync('bash', ['-c', `${DDEV}\nsource ${FUNCTIONS}\ncd ${root} && profile=${profile} && drupal_standard_content_types web`], { encoding: 'utf8', env: { ...process.env, DDEV_LOG: log, NODE_TYPES: types } });
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '';
+    assert.doesNotMatch(calls, /recipe core\/recipes|role:perm:add/, `${profile} ${types} ${withRecipes}`);
+    if (!withRecipes) assert.match(r.stdout, /carries no page_content_type and article_content_type recipes/);
+  }
 });
