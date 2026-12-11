@@ -1,0 +1,11 @@
+{
+  "--install --add-users` from a sites folder (dev, test, sandboxes, demos),": "--install --add-users` من مجلد مواقع (dev وtest وsandboxes وdemos)،",
+  "\"` runs Drush in it,": "\"` يشغّل فيه Drush،",
+  "` says what the site is; `--run \"": "` يبيّن ماهية الموقع؛ و`--run \"",
+  "` sets up webship-js with the Drupal core step pack; `--run` runs the suite.": "` يُعدّ webship-js مع حزمة خطوات Drupal core؛ و`--run` يشغّل مجموعة الاختبارات.",
+  "`bash cmd-drupal-project.sh": "`bash cmd-drupal-project.sh",
+  "`bash cmd-tools-drupal-cli.sh": "`bash cmd-tools-drupal-cli.sh",
+  "`bash cmd-tools-testing.sh": "`bash cmd-tools-testing.sh",
+  "in a container like every other project, at https://": "في حاوية مثل أي مشروع آخر، على https://",
+  "Drupal": "Drupal"
+}
