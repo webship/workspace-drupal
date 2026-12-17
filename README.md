@@ -1,5 +1,9 @@
 # @webship.co/workspace-drupal
 
+<!-- links:start -->
+**Links:** [npm](https://www.npmjs.com/package/@webship.co/workspace-drupal) · [GitHub](https://github.com/webship/workspace-drupal) · [Issues](https://github.com/webship/workspace-drupal/issues) · [Releases](https://github.com/webship/workspace-drupal/releases) · [Docs](https://webship.co/docs/webship-workspace/1.0.x/plugins/drupal) · [Webship Workspace](https://webship.co/docs/webship-workspace/1.0.x)
+<!-- links:end -->
+
 Drupal for the [Webship Workspace](https://github.com/webship/workspace) dashboard: one builder
 that makes a real Drupal core site in a container (Drupal 11, Drupal 12 or a release you name), a
 Drush tool for the sites of a folder, the default accounts, the
@@ -14,15 +18,17 @@ It is made from the reference platform plugin,
 [`@webship.co/workspace-wordpress`](https://github.com/webship/workspace-wordpress), and it is the
 whole of the platform: the build, the accounts and the testing hook are the plugin's own functions.
 
-## Use it
+## Install
 
 ```bash
 cd ~/workspace
-bash core/scripts/plugins.sh --require github:webship/workspace-drupal   # npm install into the dashboard
+bash core/scripts/plugins.sh --require @webship.co/workspace-drupal   # npm install into the dashboard
 bash core/scripts/plugins.sh --activate drupal                            # plugins.drupal in settings.yml
 bash core/scripts/plugins.sh --install drupal                             # commands, functions, args, AI items
 bash core/scripts/plugins.sh --configure drupal                           # nothing to configure: it has no settings file
 ```
+
+Or the same steps with the core's command line, from the workspace: `webship-workspace plugin require drupal --with-needs`, then `plugin activate`, `plugin install` (and `plugin configure`) with the same name.
 
 The same four steps are buttons on the dashboard's **Settings → Plugins** page. `--install` is
 idempotent. `--uninstall` removes what it placed; an AI item you edited stays.
@@ -106,6 +112,18 @@ This plugin sits beside them as the platform's own package:
   builder made it. It leaves alone a distribution (an install profile under `profiles/contrib`),
   a Drupal CMS site and a project that ships a testing command of its own: those belong to their
   own plugins.
+
+## Users and roles
+
+The accounts the plugin makes on a site, the ones a scenario signs in as, each with a real role of Drupal core (the build makes them with its own tools).
+
+| User | Role in Drupal core | What they can do |
+| --- | --- | --- |
+| `administrator` | administrator | Everything: modules, configuration, users |
+| `editor` | content_editor | Creates and edits content, media, own revisions |
+| `authenticated` | (authenticated, no role) | Own account only |
+
+Roles as Drupal core documents them: https://git.drupalcode.org/project/drupal/-/raw/11.x/core/profiles/standard/config/install/user.role.content_editor.yml
 
 ## The commands
 
